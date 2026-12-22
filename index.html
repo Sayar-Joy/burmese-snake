@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102f33" />
+    <title>Naga & Milk — A Snake Game</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Georgia, "Times New Roman", serif;
+        background: #091e22;
+        color: #fff3d6;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px 14px;
+        background:
+          radial-gradient(circle at 50% 4%, #286367 0, transparent 38%),
+          radial-gradient(circle at 6% 90%, #1c3b3a 0, transparent 35%),
+          #091e22;
+      }
+
+      .game-shell { width: min(100%, 660px); }
+
+      .eyebrow {
+        margin: 0 0 4px;
+        text-align: center;
+        color: #e8b76e;
+        font: 700 12px/1.4 Arial, sans-serif;
+        letter-spacing: .34em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        text-align: center;
+        font-size: clamp(38px, 8vw, 62px);
+        line-height: 1.05;
+        letter-spacing: -.045em;
+        color: #ffe2a3;
+        text-shadow: 0 3px 0 #683d2c, 0 8px 28px #07191a;
+      }
+
+      .subtitle {
+        margin: 9px 0 22px;
+        text-align: center;
+        color: #b9d1c8;
+        font: 14px/1.5 Arial, sans-serif;
+      }
+
+      .scoreboard {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .score-pair { display: flex; gap: 9px; }
+
+      .score-box, .pause-button {
+        border: 1px solid #b98b52;
+        border-radius: 9px;
+        background: #163c3d;
+        box-shadow: inset 0 1px #ffffff1c, 0 3px 0 #071719;
+      }
+
+      .score-box {
+        min-width: 89px;
+        padding: 7px 12px 6px;
+        text-align: center;
+      }
+
+      .score-box span {
+        display: block;
+        color: #b9ccbf;
+        font: 700 10px/1.3 Arial, sans-serif;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+      }
+
+      .score-box strong { font: 700 25px/1.1 Georgia, serif; color: #ffe1a0; }
+
+      button { cursor: pointer; touch-action: manipulation; }
+
+      .pause-button {
+        min-width: 86px;
+        padding: 12px 14px;
+        color: #ffe6af;
+        font: 700 12px Arial, sans-serif;
+        letter-spacing: .06em;
+      }
+
+      button:hover { filter: brightness(1.16); }
+      button:focus-visible { outline: 3px solid #f9cf70; outline-offset: 3px; }
+      button:disabled { opacity: .45; cursor: default; filter: none; }
+
+      .board-frame {
+        position: relative;
+        overflow: hidden;
+        padding: 8px;
+        border: 3px solid #d5a363;
+        border-radius: 17px;
+        background: #873f31;
+        box-shadow: 0 0 0 5px #153b3c, 0 22px 50px #0008, inset 0 0 0 2px #f5cf86;
+      }
+
+      .board-frame::before, .board-frame::after {
+        content: "✦";
+        position: absolute;
+        z-index: 2;
+        top: 11px;
+        color: #f2c979;
+        font-size: 18px;
+        pointer-events: none;
+      }
+
+      .board-frame::before { left: 14px; }
+      .board-frame::after { right: 14px; }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
+        border-radius: 8px;
+        background: #12383a;
+        touch-action: none;
+      }
+
+      .overlay {
+        position: absolute;
+        z-index: 3;
+        inset: 8px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: #062427bd;
+        backdrop-filter: blur(3px);
+        text-align: center;
+      }
+
+      .overlay[hidden] { display: none; }
+
+      .overlay-card {
+        width: min(82%, 360px);
+        padding: 26px 20px;
+        border: 1px solid #d2a261;
+        border-radius: 16px;
+        background: #163b3de8;
+        box-shadow: 0 15px 35px #0007, inset 0 0 0 4px #ffffff0d;
+      }
+
+      .overlay-icon { margin-bottom: 6px; color: #eabe74; font-size: 36px; line-height: 1; }
+      .overlay h2 { margin: 0 0 10px; color: #ffe2a3; font-size: clamp(24px, 5vw, 33px); }
+      .overlay p { margin: 0 0 20px; color: #c7ddd3; font: 14px/1.5 Arial, sans-serif; }
+
+      .main-button {
+        border: 1px solid #ffe2a3;
+        border-radius: 8px;
+        padding: 12px 24px;
+        background: linear-gradient(#f9d58d, #d79751);
+        color: #31251f;
+        box-shadow: 0 4px 0 #8a512f;
+        font: 700 14px Arial, sans-serif;
+      }
+
+      .instructions {
+        margin: 18px 0 13px;
+        text-align: center;
+        color: #c1d0c7;
+        font: 13px/1.5 Arial, sans-serif;
+      }
+
+      .instructions b { color: #ffdf9e; }
+
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(3, 58px);
+        gap: 7px;
+        justify-content: center;
+        margin: 0 auto;
+      }
+
+      .controls button {
+        height: 49px;
+        border: 1px solid #ad8551;
+        border-radius: 10px;
+        background: #1a4847;
+        color: #ffe4a6;
+        box-shadow: 0 3px 0 #0a2426;
+        font: 700 24px Arial, sans-serif;
+      }
+
+      .controls button:active, .main-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #0a2426; }
+      .controls .up { grid-column: 2; }
+      .controls .left { grid-column: 1; grid-row: 2; }
+      .controls .down { grid-column: 2; grid-row: 2; }
+      .controls .right { grid-column: 3; grid-row: 2; }
+
+      footer { margin-top: 19px; text-align: center; color: #8ca9a1; font: 12px Arial, sans-serif; }
+
+      @media (max-width: 480px) {
+        body { padding-top: 15px; }
+        .subtitle { margin-bottom: 15px; }
+        .score-box { min-width: 75px; }
+        .instructions { margin-top: 16px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="game-shell">
+      <p class="eyebrow">နဂါး • The Naga</p>
+      <h1>Naga &amp; Milk</h1>
+      <p class="subtitle">Guide the Burmese naga through a moonlit garden.</p>
+
+      <div class="scoreboard">
+        <div class="score-pair">
+          <div class="score-box"><span>Milk</span><strong id="score">0</strong></div>
+          <div class="score-box"><span>Best</span><strong id="best">0</strong></div>
+        </div>
+        <button class="pause-button" id="pauseButton" type="button" disabled>Pause</button>
+      </div>
+
+      <div class="board-frame">
+        <canvas id="game" width="600" height="600" aria-label="Snake game board with a Burmese naga collecting milk bottles"></canvas>
+        <div class="overlay" id="overlay">
+          <div class="overlay-card">
+            <div class="overlay-icon" aria-hidden="true">✦</div>
+            <h2 id="overlayTitle">A little naga is hungry</h2>
+            <p id="overlayText">Collect milk bottles, grow longer, and keep your tail out of trouble.</p>
+            <button class="main-button" id="startButton" type="button">Start game</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="instructions"><b>Move:</b> arrow keys, WASD, swipe, or the buttons below &nbsp;·&nbsp; <b>Pause:</b> space</p>
+      <div class="controls" aria-label="Movement controls">
+        <button class="up" data-direction="up" type="button" aria-label="Move up">↑</button>
+        <button class="left" data-direction="left" type="button" aria-label="Move left">←</button>
+        <button class="down" data-direction="down" type="button" aria-label="Move down">↓</button>
+        <button class="right" data-direction="right" type="button" aria-label="Move right">→</button>
+      </div>
+      <footer>Every bottle makes the naga grow.</footer>
+    </main>
+
+    <script>
+      (() => {
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayText = document.getElementById('overlayText');
+        const startButton = document.getElementById('startButton');
+        const pauseButton = document.getElementById('pauseButton');
+        const scoreEl = document.getElementById('score');
+        const bestEl = document.getElementById('best');
+
+        const size = 20;
+        const cell = canvas.width / size;
+        const vectors = {
+          up: { x: 0, y: -1 },
+          down: { x: 0, y: 1 },
+          left: { x: -1, y: 0 },
+          right: { x: 1, y: 0 }
+        };
+        const angles = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+        let snake, milk, direction, nextDirection, score, state = 'ready';
+        let lastTime = 0;
+        let elapsed = 0;
+        let touchStart = null;
+        let best = 0;
+
+        try { best = Number(localStorage.getItem('naga-milk-best')) || 0; } catch (_) {}
+        bestEl.textContent = best;
+
+        function reset() {
+          snake = [
+            { x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 },
+            { x: 5, y: 10 }, { x: 4, y: 10 }
+          ];
+          direction = 'right';
+          nextDirection = 'right';
+          score = 0;
+          elapsed = 0;
+          scoreEl.textContent = '0';
+          milk = placeMilk();
+          draw();
+        }
+
+        function placeMilk() {
+          const open = [];
+          for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+              if (!snake.some(part => part.x === x && part.y === y)) open.push({ x, y });
+            }
+          }
+          return open.length ? open[Math.floor(Math.random() * open.length)] : null;
+        }
+
+        function showOverlay(title, description, button) {
+          overlayTitle.textContent = title;
+          overlayText.textContent = description;
+          startButton.textContent = button;
+          overlay.hidden = false;
+        }
+
+        function start() {
+          reset();
+          state = 'playing';
+          pauseButton.disabled = false;
+          pauseButton.textContent = 'Pause';
+          overlay.hidden = true;
+          lastTime = performance.now();
+        }
+
+        function end(won) {
+          state = 'over';
+          pauseButton.disabled = true;
+          showOverlay(
+            won ? 'The garden is yours!' : 'The naga needs a rest',
+            won ? `You found all ${score} milk bottles!` : `You collected ${score} milk bottle${score === 1 ? '' : 's'}. Give it another try!`,
+            'Play again'
+          );
+        }
+
+        function pause() {
+          if (state === 'playing') {
+            state = 'paused';
+            pauseButton.textContent = 'Resume';
+            showOverlay('Taking a breath', 'The naga is waiting for you.', 'Resume game');
+          } else if (state === 'paused') {
+            state = 'playing';
+            pauseButton.textContent = 'Pause';
+            overlay.hidden = true;
+            lastTime = performance.now();
+          }
+        }
+
+        function turn(newDirection) {
+          if (state === 'ready' || state === 'over') start();
+          if (state !== 'playing') return;
+          const current = vectors[direction];
+          const wanted = vectors[newDirection];
+          if (wanted.x !== -current.x || wanted.y !== -current.y) nextDirection = newDirection;
+        }
+
+        function step() {
+          direction = nextDirection;
+          const move = vectors[direction];
+          const head = { x: snake[0].x + move.x, y: snake[0].y + move.y };
+          const eating = milk && head.x === milk.x && head.y === milk.y;
+          const bodyToCheck = eating ? snake : snake.slice(0, -1);
+
+          if (head.x < 0 || head.y < 0 || head.x >= size || head.y >= size ||
+              bodyToCheck.some(part => part.x === head.x && part.y === head.y)) {
+            end(false);
+            return;
+          }
+
+          snake.unshift(head);
+          if (eating) {
+            score++;
+            scoreEl.textContent = score;
+            if (score > best) {
+              best = score;
+              bestEl.textContent = best;
+              try { localStorage.setItem('naga-milk-best', String(best)); } catch (_) {}
+            }
+            milk = placeMilk();
+            if (!milk) end(true);
+          } else {
+            snake.pop();
+          }
+        }
+
+        function roundedRect(x, y, w, h, radius, fill) {
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, radius);
+          ctx.fill();
+        }
+
+        function drawBackground() {
+          ctx.fillStyle = '#123a3a';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+              if ((x + y) % 2 === 0) {
+                ctx.fillStyle = '#ffffff08';
+                ctx.fillRect(x * cell, y * cell, cell, cell);
+              }
+              ctx.fillStyle = '#e5bc7040';
+              ctx.beginPath();
+              ctx.arc(x * cell + cell / 2, y * cell + cell / 2, 1, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.strokeStyle = '#d9a75d66';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+        }
+
+        function drawMilk() {
+          if (!milk) return;
+          const x = milk.x * cell + cell / 2;
+          const y = milk.y * cell + cell / 2;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.shadowColor = '#fff3bd';
+          ctx.shadowBlur = 17;
+          roundedRect(-8, -10, 16, 20, 4, '#f7f5da');
+          ctx.shadowBlur = 0;
+          roundedRect(-5, -14, 10, 6, 2, '#d5e7df');
+          roundedRect(-6, -16, 12, 3, 1, '#e9ae64');
+          roundedRect(-7, -2, 14, 8, 2, '#60a9a0');
+          ctx.fillStyle = '#fff7dc';
+          ctx.font = 'bold 7px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText('M', 0, 4);
+          ctx.restore();
+        }
+
+        function bodyAngle(index) {
+          const here = snake[index];
+          const towardHead = snake[index - 1] || snake[index + 1];
+          if (!towardHead) return 0;
+          return Math.atan2(towardHead.y - here.y, towardHead.x - here.x);
+        }
+
+        function drawBody() {
+          // A curved gold outline joins the segments into one long naga body.
+          if (snake.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(snake[0].x * cell + cell / 2, snake[0].y * cell + cell / 2);
+            for (let i = 1; i < snake.length; i++) {
+              ctx.lineTo(snake[i].x * cell + cell / 2, snake[i].y * cell + cell / 2);
+            }
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#e6b866';
+            ctx.lineWidth = 24;
+            ctx.stroke();
+            ctx.strokeStyle = '#b34f3b';
+            ctx.lineWidth = 19;
+            ctx.stroke();
+          }
+
+          for (let i = snake.length - 1; i >= 1; i--) {
+            const part = snake[i];
+            ctx.save();
+            ctx.translate(part.x * cell + cell / 2, part.y * cell + cell / 2);
+            ctx.rotate(bodyAngle(i));
+            ctx.fillStyle = i === snake.length - 1 ? '#e7aa62' : '#e8c775';
+            ctx.beginPath();
+            ctx.moveTo(-6, -6);
+            ctx.quadraticCurveTo(1, -11, 7, -6);
+            ctx.quadraticCurveTo(2, 0, -6, -6);
+            ctx.fill();
+            ctx.fillStyle = '#743b32';
+            ctx.beginPath();
+            ctx.arc(1, 7, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        function drawHead() {
+          const head = snake[0];
+          ctx.save();
+          ctx.translate(head.x * cell + cell / 2, head.y * cell + cell / 2);
+          ctx.rotate(angles[direction]);
+
+          // Swept gold crest, paired horns, whiskers and a rounded snout.
+          ctx.fillStyle = '#e8b65e';
+          ctx.beginPath();
+          ctx.moveTo(-8, -7);
+          ctx.lineTo(-13, -16);
+          ctx.lineTo(-5, -12);
+          ctx.lineTo(-1, -18);
+          ctx.lineTo(3, -10);
+          ctx.lineTo(8, -12);
+          ctx.lineTo(8, -4);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-8, 7);
+          ctx.lineTo(-13, 16);
+          ctx.lineTo(-5, 12);
+          ctx.lineTo(-1, 18);
+          ctx.lineTo(3, 10);
+          ctx.lineTo(8, 12);
+          ctx.lineTo(8, 4);
+          ctx.fill();
+
+          ctx.strokeStyle = '#f3d58e';
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          for (const sign of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(7, sign * 5);
+            ctx.quadraticCurveTo(15, sign * 11, 17, sign * 17);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#d56842';
+          ctx.strokeStyle = '#f2c876';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 14, 11, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#efaa69';
+          ctx.beginPath();
+          ctx.ellipse(10, 0, 8, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#123339';
+          for (const sign of [-1, 1]) {
+            ctx.beginPath();
+            ctx.arc(2, sign * 6, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#793b32';
+          ctx.beginPath();
+          ctx.arc(14, -2, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function draw() {
+          drawBackground();
+          drawMilk();
+          drawBody();
+          drawHead();
+        }
+
+        function frame(time) {
+          if (state === 'playing') {
+            elapsed += Math.min(time - lastTime, 100);
+            const interval = Math.max(82, 165 - score * 3);
+            if (elapsed >= interval) {
+              elapsed -= interval;
+              step();
+              draw();
+            }
+          }
+          lastTime = time;
+          requestAnimationFrame(frame);
+        }
+
+        const keyDirections = {
+          ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+          w: 'up', s: 'down', a: 'left', d: 'right'
+        };
+        window.addEventListener('keydown', event => {
+          const move = keyDirections[event.key] || keyDirections[event.key.toLowerCase()];
+          if (move) {
+            event.preventDefault();
+            turn(move);
+          } else if (event.code === 'Space') {
+            event.preventDefault();
+            pause();
+          }
+        });
+        document.querySelectorAll('[data-direction]').forEach(button => {
+          button.addEventListener('click', () => turn(button.dataset.direction));
+        });
+        canvas.addEventListener('touchstart', event => {
+          const touch = event.changedTouches[0];
+          touchStart = { x: touch.clientX, y: touch.clientY };
+        }, { passive: true });
+        canvas.addEventListener('touchend', event => {
+          if (!touchStart) return;
+          const touch = event.changedTouches[0];
+          const dx = touch.clientX - touchStart.x;
+          const dy = touch.clientY - touchStart.y;
+          touchStart = null;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+          turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+        }, { passive: true });
+        startButton.addEventListener('click', () => state === 'paused' ? pause() : start());
+        pauseButton.addEventListener('click', pause);
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && state === 'playing') pause();
+        });
+
+        reset();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
